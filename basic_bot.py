@@ -14,16 +14,12 @@ except ImportError:
     sys.exit(1)
 
 
-# --- Configuration & Logging Setup (FINAL, ROBUST FIX) ---
-
-# Use io.TextIOWrapper to force UTF-8 output for the console stream,
-# which fixes the UnicodeEncodeError in older Python versions (pre-3.9).
 try:
     # Set up the console handler with forced UTF-8 encoding
     console_stream = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
     console_handler = logging.StreamHandler(console_stream)
 except Exception:
-    # Fallback if the above method fails (e.g., if sys.stdout.buffer is not available)
+    # Fallback if the above method fails
     console_handler = logging.StreamHandler(sys.stdout)
 
 
@@ -52,17 +48,15 @@ class BasicBot:
         try:
             self.client = Client(self.api_key, self.api_secret, tld='com')
             
-            # CRITICAL: Manually override the API URL for the Futures Testnet API
             self.client.API_URL = 'https://testnet.binancefuture.com/fapi'
-
-            # Use a Futures public endpoint (futures_time) to verify connectivity
-            self.client.futures_ping() # Quick check
+            
+            self.client.futures_ping() 
             server_time = self.client.futures_time() 
             
-            logging.info(f"✅ Successfully connected to Binance Futures Testnet. Server time: {server_time['serverTime']}")
+            logging.info(f"Successfully connected to Binance Futures Testnet. Server time: {server_time['serverTime']}")
             
         except Exception as e:
-            logging.error(f"❌ Failed to initialize Binance Client: {e}")
+            logging.error(f" Failed to initialize Binance Client: {e}")
             raise
 
     def place_order(self, symbol, side, type, quantity, price=None):
@@ -77,23 +71,22 @@ class BasicBot:
         }
         
         if type.upper() == 'LIMIT' and price is not None:
-            # TIME_IN_FORCE is mandatory for LIMIT orders
             params['timeInForce'] = 'GTC' # Good 'Til Canceled
             params['price'] = str(price) # Ensure price is formatted as a string for precision
         
         # Log the request details
-        logging.info(f"➡️ Attempting to place order: {params}")
+        logging.info(f" Attempting to place order: {params}")
 
         try:
             # Use the futures-specific client method
             order = self.client.futures_create_order(**params)
-            logging.info(f"✅ Order successful. Details: Order ID {order.get('orderId')}, Status: {order.get('status')}")
+            logging.info(f" Order successful. Details: Order ID {order.get('orderId')}, Status: {order.get('status')}")
             return order
         except BinanceAPIException as e:
-            logging.error(f"❌ Binance API Error placing order: {e}")
+            logging.error(f" Binance API Error placing order: {e}")
             return None
         except Exception as e:
-            logging.error(f"❌ An unexpected error occurred while placing order: {e}")
+            logging.error(f" An unexpected error occurred while placing order: {e}")
             return None
 
     def place_market_order(self, symbol, side, quantity):
@@ -119,7 +112,7 @@ def run_cli(bot):
             command = input("\nEnter command (market/limit/exit): ").lower().strip()
             
             if command == 'exit':
-                print("👋 Exiting bot. Goodbye!")
+                print(" Exiting bot. Goodbye!")
                 break
             
             if command in ['market', 'limit']:
@@ -129,10 +122,10 @@ def run_cli(bot):
                 quantity = float(input("  Enter QUANTITY: "))
                 
                 if side not in ['BUY', 'SELL']:
-                    print("🚨 Invalid side. Use BUY or SELL.")
+                    print(" Invalid side. Use BUY or SELL.")
                     continue
                 if quantity <= 0:
-                    print("🚨 Quantity must be positive.")
+                    print("Quantity must be positive.")
                     continue
                 
                 if command == 'market':
@@ -141,24 +134,24 @@ def run_cli(bot):
                 elif command == 'limit':
                     price = float(input("  Enter PRICE: "))
                     if price <= 0:
-                        print("🚨 Price must be positive.")
+                        print("Price must be positive.")
                         continue
                     bot.place_limit_order(symbol, side, quantity, price)
                     
             else:
-                print("❓ Unknown command. Please use market, limit, or exit.")
+                print("Unknown command. Please use market, limit, or exit.")
 
         except ValueError:
-            logging.warning("⚠️ Invalid input. Please enter valid numbers for quantity/price.")
+            logging.warning(" Invalid input. Please enter valid numbers for quantity/price.")
         except Exception as e:
-            logging.error(f"❌ An error occurred in the CLI loop: {e}")
+            logging.error(f" An error occurred in the CLI loop: {e}")
 
 
 # --- Main Execution ---
 if __name__ == '__main__':
     # Initial check for placeholders
     if API_KEY == "YOUR_GENERATED_TESTNET_API_KEY" or API_SECRET == "YOUR_GENERATED_TESTNET_SECRET_KEY":
-        logging.critical("🛑 CRITICAL: Please update API_KEY and API_SECRET in config.py before running.")
+        logging.critical(" CRITICAL: Please update API_KEY and API_SECRET in config.py before running.")
         sys.exit(1)
 
     try:
@@ -169,4 +162,5 @@ if __name__ == '__main__':
         
     except Exception as e:
         # Final catch for critical failure
-        logging.critical(f"🛑 Bot failed to start: {e}")
+
+        logging.critical(f" Bot failed to start: {e}")
